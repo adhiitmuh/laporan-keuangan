@@ -1947,6 +1947,7 @@ function renderKasir(filter = kasirFilter) {
         <td style="${isKasirLihatSaja() ? 'display:none' : ''}">
           <div style="display:flex;gap:4px">
             ${canModify(k) && !isKasOtomatis(k) ? `<button class="btn-sm btn-sm-blue" data-edit-kas="${esc(k.id)}">✏️ Edit</button>` : ''}
+            ${currentRole === 'developer' && k.sumberPengajuanId && !k.sumberPiutangId && pengajuanData.some(p => p.id === k.sumberPengajuanId && bisaEditPgjOwner(p)) ? `<button class="btn-sm btn-sm-blue" data-edit-pgj-owner="${esc(k.sumberPengajuanId)}" title="Edit pengajuan (khusus Owner)">✏️ Edit</button>` : ''}
             ${canRemove(k) && !(k.sumberPiutangId && !k.sumberPiutangBayarId) && !k.sumberTutupKasir
               ? `<button class="btn-sm btn-sm-red" data-del-kas="${esc(k.id)}">Hapus</button>` : ''}
             ${k.sumberTutupKasir ? `<span class="text-muted-sm" title="Ubah lewat halaman Tutup Kasir">🧾 Tutup Kasir</span>` : ''}
@@ -2305,6 +2306,8 @@ document.getElementById('tbody-kasir').addEventListener('click', e => {
     }, 'Simpan');
     return;
   }
+  const pgjOwnerId = e.target.closest?.('[data-edit-pgj-owner]')?.dataset.editPgjOwner;
+  if (pgjOwnerId) { const p = pengajuanData.find(x => x.id === pgjOwnerId); if (p) bukaEditPgjOwner(p); return; }
   if (isKasirLihatSaja()) return;
   const editId = e.target.dataset.editKas;
   if (editId) {
@@ -3399,7 +3402,7 @@ function renderPengajuanRiwayat() {
   const tbody = document.getElementById('tbody-pengajuan-riwayat');
   if (!tbody) return;
   if (!pengajuanData.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-note">Belum ada pengajuan</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-note">Belum ada pengajuan</td></tr>`;
     return;
   }
   tbody.innerHTML = '';
@@ -3424,10 +3427,75 @@ function renderPengajuanRiwayat() {
       <td><span style="font-size:12px">${esc(nm(p.pengajuNama) || '–')}</span></td>
       <td>${statusBadge}</td>
       <td><span style="font-size:12px">${jejak || '<span class="text-muted-sm">–</span>'}</span></td>
+      <td class="col-pgj-edit-owner" style="${currentRole === 'developer' ? '' : 'display:none'}">${bisaEditPgjOwner(p) ? `<button class="btn-sm btn-sm-blue" data-edit-pgj-owner="${esc(p.id)}">✏️ Edit</button>` : ''}${p.riwayatEdit?.length ? `<br><small style="color:#9ca3af" title="${esc(p.riwayatEdit.map(r => `${r.at} · ${r.oleh}: ${r.ringkas}`).join('\n'))}">diedit ${p.riwayatEdit.length}×</small>` : ''}</td>
     `;
     tbody.appendChild(tr);
   });
+  document.querySelectorAll('#tbl-pengajuan-riwayat th.col-pgj-edit-owner').forEach(th => { th.style.display = currentRole === 'developer' ? '' : 'none'; });
 }
+
+// ── Edit pengajuan yang sudah masuk kas — KHUSUS OWNER ───────────────────────
+// Mengubah pengajuan + transaksi kas hasilnya sekaligus, dan mencatat riwayat perubahannya.
+function bisaEditPgjOwner(p) {
+  return currentRole === 'developer' && p.status === 'done' && p.kategori !== 'piutang' && !!p.kasirDocId;
+}
+function bukaEditPgjOwner(p) {
+  if (!bisaEditPgjOwner(p)) return;
+  const k = kasirData.find(x => x.id === p.kasirDocId) || {};
+  const katList = approvedKategori().filter(x => (x.jenis === 'pengeluaran' || x.jenis === 'both') && x.key !== 'piutang');
+  const katOpsi = katList.map(x => `<option value="${esc(x.key)}" ${x.key === p.kategori ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
+  const sekarang = (k.via || p.via) === 'tunai' ? 'tunai' : (k.rekeningId || p.rekeningId || '');
+  const sumOpsi = [['tunai', 'Tunai'], ...rekening.map(r => [r.id, `${r.nama} (${r.bank})`])]
+    .map(([v, l]) => `<option value="${esc(v)}" ${v === sekarang ? 'selected' : ''}>${esc(l)}</option>`).join('');
+  const gaya = 'width:100%;padding:9px;border-radius:8px;border:1.5px solid #e5e7eb;font:inherit;box-sizing:border-box';
+  confirmDelete(`<b>✏️ Edit pengajuan (khusus Owner)</b><br><small style="color:var(--text-muted)">Diajukan ${esc(nm(p.pengajuNama) || '–')} · perubahan ikut ke transaksi kas & tercatat di riwayat</small>
+    <div style="display:grid;gap:8px;margin-top:10px;text-align:left">
+      <label style="font-size:12px">Tanggal<input type="date" id="epo-tgl" value="${esc(p.tgl || '')}" style="${gaya}"></label>
+      <label style="font-size:12px">Kategori<select id="epo-kat" style="${gaya}">${katOpsi}</select></label>
+      <label style="font-size:12px">Jumlah (Rp)<input type="text" inputmode="numeric" id="epo-jml" value="${esc(formatRibuan(p.jumlah))}" style="${gaya}"></label>
+      <label style="font-size:12px">Sumber dana<select id="epo-sum" style="${gaya}">${sumOpsi}</select></label>
+      <label style="font-size:12px">Keterangan<input type="text" id="epo-ket" value="${esc(p.ket || '')}" style="${gaya}"></label>
+    </div>`, () => simpanEditPgjOwner(p, k), 'Simpan Perubahan');
+  const jml = document.getElementById('epo-jml');
+  jml?.addEventListener('input', () => { const n = parseRibuan(jml.value); jml.value = n ? formatRibuan(n) : ''; });
+}
+async function simpanEditPgjOwner(p, k) {
+  const tgl = document.getElementById('epo-tgl')?.value;
+  const kategori = document.getElementById('epo-kat')?.value || p.kategori;
+  const jumlah = parseRibuan(document.getElementById('epo-jml')?.value || '');
+  const sum = document.getElementById('epo-sum')?.value;
+  const ket = (document.getElementById('epo-ket')?.value || '').trim();
+  if (!tgl || !jumlah) { toast('Tanggal dan jumlah wajib diisi', 'error'); return; }
+  const via = sum === 'tunai' ? 'tunai' : ((k.via || p.via) === 'qris' ? 'qris' : 'transfer');
+  const rekeningId = sum === 'tunai' ? null : sum;
+  const lama = { tgl: p.tgl, kategori: p.kategori, jumlah: p.jumlah, via: k.via || p.via, rekeningId: k.rekeningId ?? p.rekeningId ?? null, ket: p.ket || '' };
+  const baru = { tgl, kategori, jumlah, via, rekeningId, ket };
+  const beda = [];
+  if (lama.tgl !== baru.tgl) beda.push(`tanggal ${lama.tgl} → ${baru.tgl}`);
+  if (lama.kategori !== baru.kategori) beda.push(`kategori ${getKategoriLabel(lama.kategori)} → ${getKategoriLabel(baru.kategori)}`);
+  if (Number(lama.jumlah) !== baru.jumlah) beda.push(`jumlah ${rupiah(lama.jumlah)} → ${rupiah(baru.jumlah)}`);
+  if ((lama.via === 'tunai' ? 'tunai' : lama.rekeningId) !== (via === 'tunai' ? 'tunai' : rekeningId))
+    beda.push(`sumber ${lama.via === 'tunai' ? 'Tunai' : rekeningName(lama.rekeningId)} → ${via === 'tunai' ? 'Tunai' : rekeningName(rekeningId)}`);
+  if (lama.ket !== baru.ket) beda.push('keterangan diubah');
+  if (!beda.length) { toast('Tidak ada perubahan'); return; }
+  const oleh = currentUserData?.nama || currentUser?.email || 'Owner';
+  const catatan = { at: new Date().toISOString().slice(0, 16).replace('T', ' '), oleh, ringkas: beda.join('; '), lama };
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'lk_pengajuan_kas', p.id), { ...baru, riwayatEdit: [...(p.riwayatEdit || []), catatan], editedByNama: oleh, editedAt: serverTimestamp() });
+    if (kasirData.some(x => x.id === p.kasirDocId)) {
+      batch.update(doc(db, 'lk_kasir', p.kasirDocId), { ...baru, editedByNama: oleh, editedAt: serverTimestamp(), editDariPengajuan: catatan.ringkas });
+    }
+    await batch.commit();
+    toast('Pengajuan & transaksi kas diperbarui ✓');
+  } catch (err) { toast('Gagal menyimpan: ' + err.message, 'error'); }
+}
+document.getElementById('tbody-pengajuan-riwayat')?.addEventListener('click', e => {
+  const id = e.target.closest?.('[data-edit-pgj-owner]')?.dataset.editPgjOwner;
+  if (!id) return;
+  const p = pengajuanData.find(x => x.id === id);
+  if (p) bukaEditPgjOwner(p);
+});
 
 // Catat pengajuan sebagai pengeluaran kas (+ piutang bila kategori piutang) dan tandai selesai.
 // Dipakai untuk approval (status 'approval') dan konfirmasi Kasir alur lama (status 'pending').
