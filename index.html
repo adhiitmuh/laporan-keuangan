@@ -228,6 +228,8 @@
           <button class="btn-outline" id="btn-batal-beli" style="display:none;margin-left:8px">Batal Edit</button>
         </div>
 
+        <p class="empty-note" id="beli-kasir-note" style="display:none">🔒 Nota &amp; foto yang Anda simpan langsung terkirim ke pengurus untuk dicek. Riwayat pembelian hanya bisa dilihat pengurus &amp; Owner.</p>
+        <div id="riwayat-pembelian-wrap">
         <h3 class="section-title">Riwayat Pembelian</h3>
         <div class="filter-bar">
           <input type="month" id="filter-beli-bulan" />
@@ -264,6 +266,7 @@
               </tr>
             </tfoot>
           </table>
+        </div>
         </div>
         <!-- input file tersembunyi untuk upload bukti transfer -->
         <input type="file" id="bukti-file-input" accept="image/*,application/pdf" style="display:none" />
@@ -1381,6 +1384,6 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <!-- Naikkan ?v= setiap rilis supaya browser tidak mencampur versi lama & baru -->
   <script src="month-picker.js?v=20270101a"></script>
-  <script type="module" src="app.js?v=20270101a"></script>
+  <script type="module" src="app.js?v=20270101b"></script>
 </body>
 </html>

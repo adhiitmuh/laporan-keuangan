@@ -329,6 +329,12 @@ function applyRoleUI(role) {
       .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
   }
 
+  // Kasir hanya menginput nota pembelian; riwayat (termasuk foto nota) hanya pengurus & Owner.
+  // Rules Firestore juga menolak kasir membaca lk_pembelian.
+  const beliTanpaRiwayat = role === 'kasir';
+  document.getElementById('riwayat-pembelian-wrap').style.display = beliTanpaRiwayat ? 'none' : '';
+  document.getElementById('beli-kasir-note').style.display = beliTanpaRiwayat ? '' : 'none';
+
   const kasirLihatSaja = role === 'pengurus';
   ['form-kasir-wrap', 'kasir-antrian-wrap'].forEach(id => {
     const el = document.getElementById(id);
@@ -619,13 +625,14 @@ function startListeners() {
     renderDashboard();
   }));
 
-  // pembelian
-  unsubs.push(onSnap(query(collection(db, 'lk_pembelian'), orderBy('tgl', 'desc')), snap => {
+  // pembelian (kasir tidak boleh membaca riwayat — lihat applyRoleUI)
+  if (currentRole !== 'kasir') unsubs.push(onSnap(query(collection(db, 'lk_pembelian'), orderBy('tgl', 'desc')), snap => {
     pembelian = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     renderPembelian();
     renderSupplier();
     renderDashboard();
   }));
+  else pembelian = [];
 
   // kasir
   unsubs.push(onSnap(query(collection(db, 'lk_kasir'), orderBy('tgl', 'desc')), snap => {

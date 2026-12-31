@@ -20,7 +20,7 @@ Sumber resmi: `harmoni-indonesia/firestore.rules` (bagian "Data Laporan Keuangan
 
 ## Koleksi (harmoni-indonesia, prefix `lk_`)
 - `lk_kasir` — entri kas {tgl, jenis:'pemasukan'|'pengeluaran', kategori, jumlah, via:'tunai'|'transfer', rekeningId, ket, inputBy*, autoFromBeli?, sumberPiutangId?}
-- `lk_pembelian` (statusApproval, buktiTransfer) · `lk_suppliers` · `lk_sup_filter`
+- `lk_pembelian` (statusApproval, buktiTransfer, fotoNota) — kasir hanya menginput (form), TIDAK boleh membaca: riwayat disembunyikan + listener tidak dipasang untuk kasir, rules menolak read · `lk_suppliers` · `lk_sup_filter`
 - `lk_piutang` + `lk_piutang_bayar` (cicilan) — sumber uang wajib dipilih; hapus piutang ikut menghapus cicilan & entri kasnya
 - `lk_pengajuan_kas` — pengeluaran: status `cek` (Owner) → `approval` (user `approver`, bukan pengaju) → `done` (masuk `lk_kasir`) | `rejected`; `pending` = alur lama (dikonfirmasi Kasir). Edit setelah masuk kas: khusus Owner, ikut mengubah entri kas + tercatat.
 - `lk_pengajuan_transfer` — pengurus mengajukan, Owner menyetujui → baru dicatat di `lk_mutasi` (transfer tunai ↔ rekening)
