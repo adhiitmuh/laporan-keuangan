@@ -332,6 +332,8 @@ function applyRoleUI(role) {
   // Kasir hanya menginput nota pembelian; riwayat (termasuk foto nota) hanya pengurus & Owner.
   // Rules Firestore juga menolak kasir membaca lk_pembelian.
   const beliTanpaRiwayat = role === 'kasir';
+  document.getElementById('beli-foto-label').innerHTML = role === 'kasir'
+    ? 'Foto Nota <span style="color:#ef4444">*</span>' : 'Foto Nota <span style="color:#9ca3af;font-weight:400">(opsional)</span>';
   document.getElementById('riwayat-pembelian-wrap').style.display = beliTanpaRiwayat ? 'none' : '';
   document.getElementById('beli-kasir-note').style.display = beliTanpaRiwayat ? '' : 'none';
 
@@ -1615,6 +1617,7 @@ document.getElementById('btn-simpan-beli').addEventListener('click', async () =>
   const sumber    = caraBayar === 'hutang' ? '' : document.getElementById('beli-sumber').value;
   const sudahBayar = editingBeliId ? kasirData.find(k => k.autoFromBeli === editingBeliId) : null;
   if (caraBayar !== 'hutang' && !sudahBayar && !sumber) { toast('Pilih "Dibayar dari" (tunai / rekening) — atau pilih Hutang kalau belum dibayar', 'error'); return; }
+  if (currentRole === 'kasir' && !editingBeliId && !file) { toast('Foto nota wajib diupload — foto notanya dulu', 'error'); document.getElementById('beli-foto').focus(); return; }
   if (currentRole === 'kasir' && sumber === 'tunai') { toast('Kasir tidak bisa membayar dari kas Tunai — pilih Hutang (dibayar pengurus) atau rekening', 'error'); return; }
   if (caraBayar === 'transfer' && sumber === 'tunai') { toast('Transfer harus dari rekening', 'error'); return; }
 
@@ -1628,7 +1631,7 @@ document.getElementById('btn-simpan-beli').addEventListener('click', async () =>
         <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Jenis barang</td><td><b>${esc(jenis)}</b></td></tr>
         <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Total nota</td><td><b style="font-size:15px">${rupiah(total)}</b></td></tr>
         <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Cara bayar</td><td><b>${esc(via)}</b></td></tr>
-        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Foto nota</td><td>${file ? '✅ ' + esc(file.name) : '<b style="color:#dc2626">⚠️ Belum ada foto</b>'}</td></tr>
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Foto nota</td><td>✅ ${esc(file.name)}</td></tr>
       </table>`, () => simpanBeli(), '✓ Ya, Simpan');
     document.getElementById('btn-modal-confirm').className = 'btn-primary';
     return;
