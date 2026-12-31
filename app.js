@@ -1618,6 +1618,24 @@ document.getElementById('btn-simpan-beli').addEventListener('click', async () =>
   if (currentRole === 'kasir' && sumber === 'tunai') { toast('Kasir tidak bisa membayar dari kas Tunai — pilih Hutang (dibayar pengurus) atau rekening', 'error'); return; }
   if (caraBayar === 'transfer' && sumber === 'tunai') { toast('Transfer harus dari rekening', 'error'); return; }
 
+  // Kasir tidak bisa membuka/mengedit nota setelah disimpan → cek ulang dulu sebelum menyimpan
+  if (currentRole === 'kasir' && !editingBeliId) {
+    const via = caraBayar === 'hutang' ? 'Hutang (dibayar pengurus)' : rekeningName(sumber);
+    confirmDelete(`<b>Sudah yakin dengan nota ini?</b><br><small>Setelah disimpan, nota tidak bisa Anda lihat atau ubah lagi.</small>
+      <table style="margin-top:10px;font-size:13px;border-collapse:collapse;width:100%">
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Tanggal</td><td><b>${esc(tgl)}</b></td></tr>
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Supplier</td><td><b>${esc(supplierName(supId))}</b></td></tr>
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Jenis barang</td><td><b>${esc(jenis)}</b></td></tr>
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Total nota</td><td><b style="font-size:15px">${rupiah(total)}</b></td></tr>
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Cara bayar</td><td><b>${esc(via)}</b></td></tr>
+        <tr><td style="padding:3px 8px 3px 0;color:#6b7280">Foto nota</td><td>${file ? '✅ ' + esc(file.name) : '<b style="color:#dc2626">⚠️ Belum ada foto</b>'}</td></tr>
+      </table>`, () => simpanBeli(), '✓ Ya, Simpan');
+    document.getElementById('btn-modal-confirm').className = 'btn-primary';
+    return;
+  }
+  simpanBeli();
+
+  async function simpanBeli() {
   const btn = document.getElementById('btn-simpan-beli');
   btn.disabled = true; btn.textContent = '⏳ Menyimpan…';
 
@@ -1667,6 +1685,7 @@ document.getElementById('btn-simpan-beli').addEventListener('click', async () =>
   } finally {
     btn.disabled = false;
     btn.textContent = editingBeliId ? 'Update Pembelian' : 'Simpan Pembelian';
+  }
   }
 });
 
@@ -3683,6 +3702,7 @@ document.getElementById('btn-pw-simpan').addEventListener('click', async () => {
 let _confirmCb = null;
 
 function confirmDelete(msg, cb, confirmLabel = 'Hapus') {
+  document.getElementById('btn-modal-confirm').className = 'btn-danger';
   document.getElementById('modal-body').innerHTML = msg;
   document.getElementById('btn-modal-confirm').textContent = confirmLabel;
   document.getElementById('modal-overlay').classList.remove('hidden');
