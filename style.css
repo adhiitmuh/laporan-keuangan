@@ -663,3 +663,9 @@ tbody tr:hover { background: var(--brand-tint); }
 .kas-f-tgl { display: inline-flex; align-items: center; gap: 6px; font-size: 12px !important; }
 #kas-filter-info { flex-basis: 100%; }
 @media (max-width: 600px) { .kas-filter #filter-kas-cari { flex-basis: 100%; } }
+
+/* Pemilih bulan pengganti <input type="month"> (Safari Mac) — month-picker.js */
+.month-pick { display: inline-flex; align-items: center; gap: 4px; }
+.month-pick select { border: 1.5px solid var(--gray-border); border-radius: 7px; padding: 6px 8px; font-size: 13px; font-family: inherit; background: var(--gray-light); }
+.month-pick-btn { border: 1.5px solid var(--gray-border); border-radius: 7px; background: var(--white); width: 30px; height: 30px; font-size: 16px; line-height: 1; cursor: pointer; color: var(--brand); }
+.month-pick-btn:hover { border-color: var(--brand); }

@@ -41,3 +41,4 @@ Sumber resmi: `harmoni-indonesia/firestore.rules` (bagian "Data Laporan Keuangan
 - Link WA hanya manual: `tawarkanWA()` → `api.whatsapp.com/send?text=`.
 - Tabel: judul kolom tetap terlihat saat digulir (tinggi dari `--tinggi-topbar`).
 - Export Excel pakai SheetJS (`xlsx@0.18.5`).
+- Pilih bulan: `<input type="month">` biasa; di Safari Mac (tidak mendukung) `month-picker.js` menggantinya dengan ‹ bulan tahun › — nilai tetap `yyyy-MM` di input asli. Naikkan juga `?v=` file itu bila diubah.
